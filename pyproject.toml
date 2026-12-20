@@ -8,7 +8,15 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "pillow>=9.1",
+    "jiwer==4.0.0",
+    "kagglehub==0.3.13",
+    "numpy==2.5.5",
+    "pandas==3.0.6",
+    "pillow==12.1.1",
+    "scikit-learn==1.7.0",
+    "torch==2.8.0",
+    "torchvision==0.23.0",
+    "tqdm==4.67.1",
 ]
 [dependency-groups]
 dev = [
