@@ -15,7 +15,7 @@ from crnn.src.model import BaseCRNN
 from crnn.src.eval import evaluate, calc
 from crnn.src import config
 from torch.nn import DataParallel
-
+from crnn.src.model_parallel import ModelParallel
 
 def get_state_dict(model):
     if isinstance(model, DataParallel):
@@ -23,41 +23,25 @@ def get_state_dict(model):
     return model.state_dict()
 
 
-def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None, patience=5):
+def fit(model_parallel, optimizer, loader, coder, val_loader = None, patience=5):
     report = []
-    if coder is None:
-        coder = LabelCoder(config.ALPHABET)
     
     best_cer = float("inf")
     epochs_no_improve = 0
     
     for epoch in range(config.EPOCHS):
         zero_out_losses = 0
-        model.train()
+        model_parallel.train()
 
         pbar_batches = tqdm(loader, desc=f"Epoch {epoch+1}/{config.EPOCHS}", leave=True, ncols=120)
         
-        epoch_losses, epoch_cers, epoch_wers = [], [], []
         outputs = []
         
         for batch_nb, batch in enumerate(pbar_batches):
             optimizer.zero_grad()
             input_, texts = batch['img'], batch['label']
-
-            targets_2d, lengths = coder.encode(texts)
             
-            logits = model(input_.to(config.DEVICE))
-            T, B, C = logits.shape
-            
-            pred_sizes = torch.full((B,), T, dtype=torch.long, device=config.DEVICE)
-            
-            targets_flat = torch.cat([
-                targets_2d[i, :lengths[i]] for i in range(B)
-            ]).to(config.DEVICE)
-            
-            lengths = lengths.to(config.DEVICE)
-            
-            loss = loss_fn(logits, targets_flat, pred_sizes, lengths)
+            loss, logits, pred_sizes, lengths = model_parallel(input_.to(config.DEVICE), texts)
             
             if torch.isnan(loss) or torch.isinf(loss):
                 zero_out_losses += 1
@@ -71,15 +55,11 @@ def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None, patience
             batch_metrics = calc.compute(texts, sim_preds)
 
             loss.backward()
-            clip_grad_norm_(model.parameters(), config.GRAD_CLIP)
+            clip_grad_norm_(model_parallel.parameters(), config.GRAD_CLIP)
             optimizer.step()
 
-            epoch_losses.append(loss.item())
-            epoch_cers.append(batch_metrics.cer)
-            epoch_wers.append(batch_metrics.wer)
-
-            current_loss = sum(epoch_losses) / len(epoch_losses)
-            current_cer = sum(epoch_cers) / len(epoch_cers)
+            current_loss = loss.item()
+            current_cer = batch_metrics.cer
             
             pbar_batches.set_postfix({
                 "loss": f"{current_loss:.3f}",
@@ -87,7 +67,7 @@ def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None, patience
             })
             
             outputs.append({
-                'loss': abs(loss.item()),
+                'loss': abs(current_loss),
                 'cer': batch_metrics.cer,
                 'wer': batch_metrics.wer
             })
@@ -106,14 +86,14 @@ def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None, patience
         current_val_cer = float('inf')
         
         if val_loader is not None:
-            val_metrics = evaluate(model, val_loader, coder, "val")
+            val_metrics = evaluate(model_parallel, val_loader, coder, "val")
             current_val_cer = val_metrics.cer
             val_cer_str = f"{current_val_cer:.3f}"
             
             if current_val_cer < best_cer:
                 best_cer = current_val_cer
                 epochs_no_improve = 0
-                torch.save(get_state_dict(model), config.BEST_CHECKPOINT)
+                torch.save(get_state_dict(model_parallel), config.BEST_CHECKPOINT)
                 print(f"\nНовый лучший CER: {best_cer:.4f}. Модель сохранена")
             else:
                 epochs_no_improve += 1
@@ -131,7 +111,7 @@ def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None, patience
                     return report
 
         if epoch % config.CHECKPOINT_EVERY == 0:
-            torch.save(get_state_dict(model), config.CHECKPOINT_DIR / f"checkpoint_epoch_{epoch}.pt")
+            torch.save(get_state_dict(model_parallel), config.CHECKPOINT_DIR / f"checkpoint_epoch_{epoch}.pt")
 
         pbar_batches.set_postfix({
             "loss": f"{mean_loss:.3f}",
@@ -179,15 +159,16 @@ def main():
     )
 
     model = BaseCRNN(nHidden=config.N_HIDDEN, num_classes=config.NUM_CLASSES).to(config.DEVICE)
-
-    if torch.cuda.device_count() > 1:
-        print(f"Используем {torch.cuda.device_count()} GPU")
-        model = DataParallel(model)
-
     optimizer = torch.optim.Adam(model.parameters(), lr=config.LEARNING_RATE)
     loss_fn = CTCLoss(dim=2, blank=config.BLANK_ID)
 
-    fit(model, optimizer, loss_fn, train_loader, val_loader=val_loader, coder=coder, patience=config.PATIENCE)
+    model_parallel = ModelParallel(model, loss_fn, coder, config.DEVICE)
+
+    if torch.cuda.device_count() > 1:
+        print(f"Используем {torch.cuda.device_count()} GPU")
+        model_parallel = DataParallel(model_parallel)
+
+    fit(model_parallel, optimizer, loss_fn, train_loader, val_loader=val_loader, coder=coder, patience=config.PATIENCE)
 
 
 if __name__ == "__main__":
