@@ -96,6 +96,7 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
         char_error = sum(o['cer'] for o in outputs) / len(outputs)
         word_error = sum(o['wer'] for o in outputs) / len(outputs)
         
+<<<<<<< HEAD
         pbar_batches.set_postfix({
             "loss": f"{mean_loss:.3f}",
             "cer": f"{char_error:.3f}",
@@ -104,6 +105,8 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
         pbar_batches.refresh()
         pbar_batches.close()
 
+=======
+>>>>>>> 0e2e8e29ef02f5d585aa19d647fe1155bd486f64
         report.append({
             'mean_loss': mean_loss,
             'mean_cer': char_error,
@@ -126,12 +129,36 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
                 print(f"Нет улучшений. Терпение: {epochs_no_improve}/{patience}")
                 
                 if epochs_no_improve >= patience:
+<<<<<<< HEAD
                     print(f"Ранняя остановка на эпохе {epoch+1}. Лучший CER {best_cer:.4f}")
+=======
+                    print(f"\nРанняя остановка на эпохе {epoch+1}. Лучший CER {best_cer:.4f}")
+                    pbar_batches.set_postfix({
+                        "loss": f"{mean_loss:.3f}",
+                        "cer": f"{char_error:.3f}",
+                        "val_cer": val_cer_str,
+                        "lr": f"{current_lr:.2e}",
+                    })
+                    pbar_batches.refresh()
+                    pbar_batches.close()
+>>>>>>> 0e2e8e29ef02f5d585aa19d647fe1155bd486f64
                     return report
 
         if epoch % config.CHECKPOINT_EVERY == 0:
             torch.save(get_state_dict(model), config.CHECKPOINT_DIR / f"checkpoint_epoch_{epoch}.pt")
 
+<<<<<<< HEAD
+=======
+        pbar_batches.set_postfix({
+            "loss": f"{mean_loss:.3f}",
+            "cer": f"{char_error:.3f}",
+            "val_cer": val_cer_str,
+            "lr": f"{current_lr:.2e}",
+        })
+        pbar_batches.refresh()
+        pbar_batches.close()
+
+>>>>>>> 0e2e8e29ef02f5d585aa19d647fe1155bd486f64
     return report
 
 
