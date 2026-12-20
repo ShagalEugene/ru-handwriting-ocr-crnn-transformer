@@ -112,7 +112,10 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
         })
 
         if val_loader is not None:
-            val_metrics = evaluate(model, val_loader, coder, "val")
+            pbar_val = tqdm(val_loader, desc="Validation", leave=False, ncols=120)
+            val_metrics = evaluate(model, pbar_val, coder, "val")
+            pbar_val.close()
+
             current_val_cer = val_metrics.cer
             print(f"Epoch {epoch+1}/{config.EPOCHS} — val_cer: {current_val_cer:.4f}")
             
@@ -128,6 +131,7 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
                 if epochs_no_improve >= patience:
                     print(f"Ранняя остановка на эпохе {epoch+1}. Лучший CER {best_cer:.4f}")
                     return report
+
 
         if epoch % config.CHECKPOINT_EVERY == 0:
             torch.save(get_state_dict(model), config.CHECKPOINT_DIR / f"checkpoint_epoch_{epoch}.pt")
