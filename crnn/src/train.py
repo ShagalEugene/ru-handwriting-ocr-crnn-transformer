@@ -3,6 +3,7 @@ import torch
 from tqdm import tqdm
 from torch.nn import DataParallel
 from torch.nn.utils import clip_grad_norm_
+from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 
 from postproc_and_analysis.augmentations.augmentations import AugmentationConfig, build_train_augmentation
@@ -23,7 +24,7 @@ def get_state_dict(model):
     return model.state_dict()
 
 
-def fit(model, optimizer, loader, coder, loss_fn, val_loader=None, patience=5):
+def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, patience=5):
     report = []
     
     best_cer = float("inf")
@@ -85,11 +86,20 @@ def fit(model, optimizer, loader, coder, loss_fn, val_loader=None, patience=5):
             pbar_batches.close()
             return None
 
+        if scheduler is not None:
+            scheduler.step()
+
+        current_lr = optimizer.param_groups[0]['lr']
         mean_loss = sum(o['loss'] for o in outputs) / len(outputs)
         char_error = sum(o['cer'] for o in outputs) / len(outputs)
         word_error = sum(o['wer'] for o in outputs) / len(outputs)
         
-        report.append({'mean_loss': mean_loss, 'mean_cer': char_error, 'mean_wer': word_error})
+        report.append({
+            'mean_loss': mean_loss,
+            'mean_cer': char_error,
+            'mean_wer': word_error,
+            'lr': current_lr,
+        })
 
         val_cer_str = "N/A"
         current_val_cer = float('inf')
@@ -114,6 +124,7 @@ def fit(model, optimizer, loader, coder, loss_fn, val_loader=None, patience=5):
                         "loss": f"{mean_loss:.3f}",
                         "cer": f"{char_error:.3f}",
                         "val_cer": val_cer_str,
+                        "lr": f"{current_lr:.2e}",
                     })
                     pbar_batches.refresh()
                     pbar_batches.close()
@@ -125,7 +136,8 @@ def fit(model, optimizer, loader, coder, loss_fn, val_loader=None, patience=5):
         pbar_batches.set_postfix({
             "loss": f"{mean_loss:.3f}",
             "cer": f"{char_error:.3f}",
-            "val_cer": val_cer_str
+            "val_cer": val_cer_str,
+            "lr": f"{current_lr:.2e}",
         })
         pbar_batches.refresh()
         pbar_batches.close()
@@ -170,13 +182,18 @@ def main():
 
     model = BaseCRNN(nHidden=config.N_HIDDEN, num_classes=config.NUM_CLASSES).to(config.DEVICE)
     optimizer = torch.optim.Adam(model.parameters(), lr=config.LEARNING_RATE)
+    scheduler = CosineAnnealingLR(
+        optimizer,
+        T_max=config.EPOCHS,
+        eta_min=config.MIN_LEARNING_RATE,
+    )
     loss_fn = CTCLoss(dim=2, blank=config.BLANK_ID)
 
     if torch.cuda.device_count() > 1:
         print(f"Используем {torch.cuda.device_count()} GPU")
         model = DataParallel(model)
 
-    fit(model, optimizer, train_loader, coder, loss_fn, val_loader=val_loader, patience=config.PATIENCE)
+    fit(model, optimizer, scheduler, train_loader, coder, loss_fn, val_loader=val_loader, patience=config.PATIENCE)
 
 
 if __name__ == "__main__":
