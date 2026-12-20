@@ -14,6 +14,13 @@ from crnn.src.loss import CTCLoss
 from crnn.src.model import BaseCRNN
 from crnn.src.eval import evaluate, calc
 from crnn.src import config
+from torch.nn import DataParallel
+
+
+def get_state_dict(model):
+    if isinstance(model, DataParallel):
+        return model.module.state_dict()
+    return model.state_dict()
 
 
 def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None, patience=5):
@@ -106,7 +113,7 @@ def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None, patience
             if current_val_cer < best_cer:
                 best_cer = current_val_cer
                 epochs_no_improve = 0
-                torch.save(model.state_dict(), config.BEST_CHECKPOINT)
+                torch.save(get_state_dict(model), config.BEST_CHECKPOINT)
                 print(f"\nНовый лучший CER: {best_cer:.4f}. Модель сохранена")
             else:
                 epochs_no_improve += 1
@@ -124,7 +131,7 @@ def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None, patience
                     return report
 
         if epoch % config.CHECKPOINT_EVERY == 0:
-            torch.save(model.state_dict(), config.CHECKPOINT_DIR / f"checkpoint_epoch_{epoch}.pt")
+            torch.save(get_state_dict(model), config.CHECKPOINT_DIR / f"checkpoint_epoch_{epoch}.pt")
 
         pbar_batches.set_postfix({
             "loss": f"{mean_loss:.3f}",
@@ -172,6 +179,11 @@ def main():
     )
 
     model = BaseCRNN(nHidden=config.N_HIDDEN, num_classes=config.NUM_CLASSES).to(config.DEVICE)
+
+    if torch.cuda.device_count() > 1:
+        print(f"Используем {torch.cuda.device_count()} GPU")
+        model = DataParallel(model)
+
     optimizer = torch.optim.Adam(model.parameters(), lr=config.LEARNING_RATE)
     loss_fn = CTCLoss(dim=2, blank=config.BLANK_ID)
 
