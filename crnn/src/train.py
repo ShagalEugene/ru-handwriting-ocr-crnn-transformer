@@ -176,11 +176,7 @@ def main():
         print(f"Используем {torch.cuda.device_count()} GPU")
         model = DataParallel(model)
 
-<<<<<<< HEAD
     fit(model, optimizer, train_loader, coder, loss_fn, val_loader=val_loader, patience=config.PATIENCE)
-=======
-    fit(model_parallel, optimizer, train_loader, coder, val_loader=val_loader, patience=config.PATIENCE)
->>>>>>> be491d0c2cc039a1ddb4b902704cfd0fb4a7d551
 
 
 if __name__ == "__main__":
