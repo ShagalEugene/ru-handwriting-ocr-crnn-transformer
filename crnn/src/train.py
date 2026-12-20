@@ -16,12 +16,14 @@ from crnn.src.eval import evaluate, calc
 from crnn.src import config
 
 
-def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None):
+def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None, patience=5):
     report = []
     if coder is None:
         coder = LabelCoder(config.ALPHABET)
+    
     best_cer = float("inf")
-
+    epochs_no_improve = 0
+    
     for epoch in range(config.EPOCHS):
         zero_out_losses = 0
         model.train()
@@ -95,13 +97,32 @@ def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None):
         report.append({'mean_loss': mean_loss, 'mean_cer': char_error, 'mean_wer': word_error})
 
         val_cer_str = "N/A"
+        current_val_cer = float('inf')
+        
         if val_loader is not None:
             val_metrics = evaluate(model, val_loader, coder, "val")
-            val_cer_str = f"{val_metrics.cer:.3f}"
+            current_val_cer = val_metrics.cer
+            val_cer_str = f"{current_val_cer:.3f}"
             
-            if val_metrics.cer < best_cer:
-                best_cer = val_metrics.cer
+            if current_val_cer < best_cer:
+                best_cer = current_val_cer
+                epochs_no_improve = 0
                 torch.save(model.state_dict(), config.BEST_CHECKPOINT)
+                print(f"\nNew best CER: {best_cer:.4f}. Model saved.")
+            else:
+                epochs_no_improve += 1
+                print(f"\nNo improvement. Patience: {epochs_no_improve}/{patience}")
+                
+                if epochs_no_improve >= patience:
+                    print(f"\nEarly stopping triggered at epoch {epoch+1}. Best CER was {best_cer:.4f}")
+                    pbar_batches.set_postfix({
+                        "loss": f"{mean_loss:.3f}",
+                        "cer": f"{char_error:.3f}",
+                        "val_cer": val_cer_str,
+                    })
+                    pbar_batches.refresh()
+                    pbar_batches.close()
+                    return report
 
         if epoch % config.CHECKPOINT_EVERY == 0:
             torch.save(model.state_dict(), config.CHECKPOINT_DIR / f"checkpoint_epoch_{epoch}.pt")
@@ -156,7 +177,7 @@ def main():
     optimizer = torch.optim.Adam(model.parameters(), lr=config.LEARNING_RATE)
     loss_fn = CTCLoss(dim=2, blank=config.BLANK_ID)
 
-    fit(model, optimizer, loss_fn, train_loader, val_loader=val_loader, coder=coder)
+    fit(model, optimizer, loss_fn, train_loader, val_loader=val_loader, coder=coder, patience=config.PATIENCE)
 
 
 if __name__ == "__main__":
