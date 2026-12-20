@@ -8,7 +8,7 @@ from shared.dataset import CyrillicHandwritingDataset
 from typing import Optional
 from PIL import Image
 from functools import partial
-
+from shared.data_load import download_dataset
 
 DATASET_ROOT = Path("shared/dataset")
 
@@ -25,6 +25,7 @@ def build_datasets(
     val_size: float = 0.2,
     image_height: int = 64,
 ) -> Tuple[CyrillicHandwritingDataset, CyrillicHandwritingDataset, CyrillicHandwritingDataset]:
+    download_dataset(dataset_root=DATASET_ROOT)
     dataset_root = Path(dataset_root)
 
     train_full_df = pd.read_csv(
