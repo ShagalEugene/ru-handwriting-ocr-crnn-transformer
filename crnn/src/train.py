@@ -77,7 +77,6 @@ def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None, patience
             pbar_batches.set_postfix({
                 "loss": f"{current_loss:.3f}",
                 "cer": f"{current_cer:.3f}",
-                "val_cer": "..."
             })
             
             outputs.append({
@@ -108,13 +107,13 @@ def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None, patience
                 best_cer = current_val_cer
                 epochs_no_improve = 0
                 torch.save(model.state_dict(), config.BEST_CHECKPOINT)
-                print(f"\nNew best CER: {best_cer:.4f}. Model saved.")
+                print(f"\nНовый лучший CER: {best_cer:.4f}. Модель сохранена")
             else:
                 epochs_no_improve += 1
-                print(f"\nNo improvement. Patience: {epochs_no_improve}/{patience}")
+                print(f"\nНет улучшений. Терпение: {epochs_no_improve}/{patience}")
                 
                 if epochs_no_improve >= patience:
-                    print(f"\nEarly stopping triggered at epoch {epoch+1}. Best CER was {best_cer:.4f}")
+                    print(f"\nРанняя остановка на эпохе {epoch+1}. Лучший CER {best_cer:.4f}")
                     pbar_batches.set_postfix({
                         "loss": f"{mean_loss:.3f}",
                         "cer": f"{char_error:.3f}",
