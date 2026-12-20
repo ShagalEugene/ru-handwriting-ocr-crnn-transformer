@@ -42,3 +42,32 @@ ru-handwriting-ocr-crnn-transformer/
 ЭТАП 4: Финал и отчёт
   [Участник 3] ──► финальные метрики с LM и графики ошибок
 ```
+
+## Аугментации для CRNN и TrOCR
+```python
+from postproc_and_analysis.augmentations.augmentations import (
+    AugmentationConfig,
+    build_train_augmentation,
+)
+
+# При создании Dataset или функции преобразования для конкретного split.
+augment = build_train_augmentation(AugmentationConfig(enabled=augmentation_enabled))
+
+# При чтении очередного примера image уже в режиме L (CRNN) или RGB (TrOCR).
+if split == "train":
+    image = augment(image)
+# Дальше идут resize, нормализация или процессор модели.
+```
+
+Задайте `augmentation_enabled = False` для базового запуска и `True` для запуска с аугментациями. Преобразование вызывается при каждом чтении тренировочного изображения. Оно сохраняет размер и режим `L` или `RGB`, расшифровка строки остаётся прежней. Для наклона используется белый фон. На `val` и `test` выполняйте обычный препроцессинг модели.
+
+| Параметр `AugmentationConfig` | Стартовое значение |
+| --- | --- |
+| `slant_probability` | `0.35` |
+| `max_slant_degrees` | `8.0`, угол выбирается от `−8°` до `+8°` |
+| `elastic_probability` | `0.35` |
+| `elastic_strength` | `0.03`, смещение по каждой оси до 3% короткой стороны |
+
+В [ноутбуке предпросмотра](postproc_and_analysis/augmentations/preview.ipynb) можно посмотреть наклон, упругое искажение и оба эффекта вместе. Для проверки на датасете укажите CSV с тренировочными примерами и колонками `image_path,reference`. Относительные пути в CSV считаются от каталога самого CSV. Включите в выборку длинные строки и строки с буквами у краёв.
+
+Для следующих этапов предлагается общий CSV предсказаний с колонками `sample_id`, `split`, `run_id`, `reference`, `prediction`. Для CRNN дополнительно понадобятся логиты `val` и `test`, действительные длины последовательностей, порядок символов и `blank_id`.

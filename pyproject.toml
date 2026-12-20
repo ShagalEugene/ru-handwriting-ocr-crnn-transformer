@@ -1,0 +1,23 @@
+[project]
+name = "ru-handwriting-ocr-crnn-transformer"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { email = "qa1roffmv@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "pillow>=9.1",
+]
+[dependency-groups]
+dev = [
+    "ipykernel>=6.29.0",
+    "jupyter>=1.1.1",
+]
+[project.scripts]
+ru-handwriting-ocr-crnn-transformer = "ru_handwriting_ocr_crnn_transformer:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
