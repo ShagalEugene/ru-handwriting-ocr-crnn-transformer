@@ -8,7 +8,6 @@ ALPHABET = " !\"%'()+,-./0123456789:;=?R[]bcehioprstuxy«»АБВГДЕЖЗИЙ�
 BLANK_ID = len(ALPHABET) - 1
 NUM_CLASSES = len(ALPHABET)
 
-DATASET_ROOT = Path("shared/dataset")
 CHECKPOINT_DIR = Path("checkpoints/crnn")
 BEST_CHECKPOINT = CHECKPOINT_DIR / "best.pt"
 PREDICTIONS_ROOT = Path("predictions")
@@ -26,6 +25,7 @@ EPOCHS = 64
 LEARNING_RATE = 1e-3
 GRAD_CLIP = 0.05
 CHECKPOINT_EVERY = 4
+PATIENCE = 10
 
 AUGMENTATION_ENABLED = True
 SLANT_PROBABILITY = 0.35

@@ -10,8 +10,6 @@ from PIL import Image
 from functools import partial
 from shared.data_load import download_dataset
 
-DATASET_ROOT = Path("shared/dataset")
-
 
 def _resize_to_height(img: Image.Image, image_height: int) -> Image.Image:
     w = max(1, int(img.width * image_height / img.height))
@@ -19,14 +17,12 @@ def _resize_to_height(img: Image.Image, image_height: int) -> Image.Image:
 
 
 def build_datasets(
-    dataset_root: Path = DATASET_ROOT,
     train_augmentation: Optional[TrainAugmentation] = None,
     image_mode: str = "L",
     val_size: float = 0.2,
     image_height: int = 64,
 ) -> Tuple[CyrillicHandwritingDataset, CyrillicHandwritingDataset, CyrillicHandwritingDataset]:
-    download_dataset(output_dir=dataset_root)
-    dataset_root = Path(dataset_root)
+    dataset_root = dataset_root = download_dataset()
 
     train_full_df = pd.read_csv(
         dataset_root / "train.tsv",

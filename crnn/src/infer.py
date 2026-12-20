@@ -22,7 +22,6 @@ def main():
         )
 
     _, val_ds, test_ds = build_datasets(
-        dataset_root=config.DATASET_ROOT, 
         train_augmentation=None,
         image_mode=config.IMAGE_MODE, 
         val_size=config.VAL_SIZE,
