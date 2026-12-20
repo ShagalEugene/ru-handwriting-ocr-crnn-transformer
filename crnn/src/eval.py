@@ -14,17 +14,17 @@ def evaluate(model, loader, coder, split, logger=None, save_logits=False):
 
     for batch in loader:
         logits = model(batch["img"].to(C.DEVICE)).contiguous().cpu()
-        T, B, H = logits.size()
+        B, T, H = logits.size()
         pred_sizes = torch.LongTensor([T for _ in range(B)])
         _, pred_idx = logits.max(2)
-        pred_flat = pred_idx.transpose(1, 0).contiguous().view(-1)
+        pred_flat = pred_idx.contiguous().view(-1)
         sim_preds = coder.decode(pred_flat, pred_sizes, raw=False)
 
         refs.extend(batch["label"])
         preds.extend(sim_preds)
         ids.extend(batch["sample_id"])
         if save_logits:
-            logits_batches.append(logits)
+            logits_batches.append(logits.permute(1, 0, 2).contiguous())
             length_batches.append(pred_sizes)
 
     metrics = calc.compute(refs, preds)
