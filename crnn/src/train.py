@@ -28,7 +28,7 @@ def fit(model, optimizer, loss_fn, loader, val_loader=None, coder=None, patience
         zero_out_losses = 0
         model.train()
 
-        pbar_batches = tqdm(loader, desc=f"Epoch {epoch+1}/{config.EPOCHS}", leave=True)
+        pbar_batches = tqdm(loader, desc=f"Epoch {epoch+1}/{config.EPOCHS}", leave=True, ncols=120)
         
         epoch_losses, epoch_cers, epoch_wers = [], [], []
         outputs = []
