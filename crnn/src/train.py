@@ -152,7 +152,6 @@ def main():
     )) if config.AUGMENTATION_ENABLED else None
 
     train_ds, val_ds, _ = build_datasets(
-        dataset_root=config.DATASET_ROOT, 
         train_augmentation=train_aug,
         image_mode=config.IMAGE_MODE, 
         val_size=config.VAL_SIZE,
