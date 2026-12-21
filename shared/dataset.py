@@ -7,6 +7,7 @@ from torch.utils.data import Dataset
 from torchvision import transforms
 from postproc_and_analysis.augmentations.augmentations import TrainAugmentation
 from tqdm import tqdm
+from concurrent.futures import ThreadPoolExecutor
 
 
 PostTransform = Callable[[Image.Image], torch.Tensor]
@@ -51,12 +52,19 @@ class CyrillicHandwritingDataset(Dataset):
 
         return image, text, idx
 
-    def get_widths(self, target_height: int, indices=None) -> list[int]:
+    def get_widths(self, target_height: int, indices=None, num_workers: int = 16) -> list[int]:
         indices = range(len(self.samples)) if indices is None else indices
-        widths = []
-        for idx in tqdm(indices, desc="Reading image widths", ncols=120):
+
+        def _read_one(idx: int) -> int:
             filename, _ = self.samples[idx]
             with Image.open(self.images_dir / filename) as img:
                 w, h = img.size
-            widths.append(max(1, round(w * target_height / h)))
-        return widths
+            return max(1, round(w * target_height / h))
+
+        with ThreadPoolExecutor(max_workers=num_workers) as pool:
+            return list(tqdm(
+                pool.map(_read_one, indices),
+                total=len(indices),
+                desc="Reading image widths",
+                ncols=120,
+            ))
