@@ -4,8 +4,8 @@ import torch
 SEED = 42
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-ALPHABET = " !\"%'()+,-./0123456789:;=?R[]bcehioprstuxy«»АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяё№∅"
-BLANK_ID = len(ALPHABET) - 1
+ALPHABET = " !\"%'()+,-./0123456789:;=?R[]bcehioprstuxy«»АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяё№"
+BLANK_ID = 0
 NUM_CLASSES = len(ALPHABET)
 
 CHECKPOINT_DIR = Path("checkpoints/crnn")
@@ -15,15 +15,15 @@ RUN_ID = "crnn_baseline"
 
 IMAGE_MODE = "L"
 IMAGE_HEIGHT = 64
-IMAGE_WIDTH = 256
+IMAGE_WIDTH = 512
 VAL_SIZE = 0.2
-BATCH_SIZE = 128
+BATCH_SIZE = 32
 NUM_WORKERS = 0
 
 N_HIDDEN = 256
 
 EPOCHS = 100
-LEARNING_RATE = 1e-3
+LEARNING_RATE = 3e-4
 MIN_LEARNING_RATE = 1e-6
 GRAD_CLIP = 2.0
 CHECKPOINT_EVERY = 4
