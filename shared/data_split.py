@@ -33,11 +33,8 @@ def build_datasets(
         keep_default_na=False,
     )
 
-    train_df, val_df = train_test_split(
-        train_full_df,
-        test_size=val_size,
-    )
-    train_df = train_df.reset_index(drop=True)
+    val_df = train_full_df.sample(frac=val_size, random_state=42)
+    train_df = train_full_df.drop(val_df.index).reset_index(drop=True)
     val_df = val_df.reset_index(drop=True)
 
     post_transform = transforms.Compose([
