@@ -38,7 +38,7 @@ def build_datasets(
     post_transform = transforms.Compose([
         transforms.ToTensor(),
         transforms.Normalize(mean=(0.5,), std=(0.5,)),
-    ])
+    ]) if train_augmentation is not None else None
     target_size = (image_width, image_height)
 
     train_ds = CyrillicHandwritingDataset(
@@ -54,7 +54,7 @@ def build_datasets(
         labels=val_df,
         image_mode=image_mode,
         train_aug=None,
-        post_transform=post_transform,
+        post_transform=None,
         image_size=target_size,
     )
     test_ds = CyrillicHandwritingDataset(
@@ -62,7 +62,7 @@ def build_datasets(
         labels=test_df,
         image_mode=image_mode,
         train_aug=None,
-        post_transform=post_transform,
+        post_transform=None,
         image_size=target_size,
     )
 
