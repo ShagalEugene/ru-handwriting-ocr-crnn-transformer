@@ -16,7 +16,7 @@ from crnn.src.loss import CTCLoss
 from crnn.src.model import BaseCRNN
 from crnn.src.eval import evaluate, calc
 from crnn.src import config
-from crnn.src import BucketBatchSampler
+from crnn.src.sampler import BucketBatchSampler
 
 def get_state_dict(model):
     if isinstance(model, DataParallel):
