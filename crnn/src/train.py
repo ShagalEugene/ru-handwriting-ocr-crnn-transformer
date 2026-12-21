@@ -145,13 +145,6 @@ def main():
     config.CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
     coder = LabelCoder(config.ALPHABET, blank_id=config.BLANK_ID)
 
-    train_widths = [train_ds[i][0].size(-1) for i in range(len(train_ds))]
-    train_sampler = BucketBatchSampler(
-        train_widths,
-        batch_size=config.BATCH_SIZE,
-        drop_last=True,
-    )
-
     train_aug = build_train_augmentation(AugmentationConfig(
         enabled=config.AUGMENTATION_ENABLED,
         slant_probability=config.SLANT_PROBABILITY,
@@ -165,6 +158,13 @@ def main():
         image_mode=config.IMAGE_MODE,
         val_size=config.VAL_SIZE,
         image_height=config.IMAGE_HEIGHT,
+    )
+
+    train_widths = [train_ds[i][0].size(-1) for i in range(len(train_ds))]
+    train_sampler = BucketBatchSampler(
+        train_widths,
+        batch_size=config.BATCH_SIZE,
+        drop_last=True,
     )
 
     use_workers = config.NUM_WORKERS > 0
