@@ -90,9 +90,6 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
             pbar_batches.close()
             return None
 
-        if scheduler is not None:
-            scheduler.step(current_val_cer)
-
         current_lr = optimizer.param_groups[0]["lr"]
         mean_loss = sum(losses) / len(losses)
         char_error = sum(cers) / len(cers) if cers else 1.0
@@ -120,6 +117,9 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
             current_val_cer = val_metrics.cer
             print(f"Epoch {epoch+1}/{config.EPOCHS} — val_cer: {current_val_cer:.4f}")
 
+            if scheduler is not None:
+                scheduler.step(current_val_cer)
+            
             if current_val_cer < best_cer:
                 best_cer = current_val_cer
                 epochs_no_improve = 0
