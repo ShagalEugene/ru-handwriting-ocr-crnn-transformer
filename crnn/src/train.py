@@ -28,6 +28,8 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
     report = []
     best_cer = float("inf")
     epochs_no_improve = 0
+    use_amp = config.DEVICE.type == "cuda"
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
     for epoch in range(config.EPOCHS):
         zero_out_losses = 0
@@ -45,10 +47,11 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
                 input_ = input_.float().div_(127.5).sub_(1.0)
             texts = batch["label"]
 
-            logits_btc = model(input_)
+            with torch.amp.autocast("cuda", enabled=use_amp):
+                logits_btc = model(input_)
 
             B, T, C = logits_btc.shape
-            logits_tbc = logits_btc.permute(1, 0, 2).contiguous()
+            logits_tbc = logits_btc.float().permute(1, 0, 2).contiguous()
 
             targets_2d, lengths = coder.encode(texts)
             pred_sizes = torch.full((B,), T, dtype=torch.long, device=config.DEVICE)
@@ -61,9 +64,11 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
                 zero_out_losses += 1
                 continue
 
-            loss.backward()
+            scaler.scale(loss).backward()
+            scaler.unscale_(optimizer)
             clip_grad_norm_(model.parameters(), config.GRAD_CLIP)
-            optimizer.step()
+            scaler.step(optimizer)
+            scaler.update()
 
             current_loss = loss.item()
             losses.append(abs(current_loss))
@@ -134,7 +139,6 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
             torch.save(get_state_dict(model), config.CHECKPOINT_DIR / f"checkpoint_epoch_{epoch}.pt")
 
     return report
-
 
 
 def main():
