@@ -17,6 +17,8 @@ from crnn.src.model import BaseCRNN
 from crnn.src.eval import evaluate, calc
 from crnn.src import config
 from crnn.src.sampler import BucketBatchSampler
+from PIL import Image
+
 
 def get_state_dict(model):
     if isinstance(model, DataParallel):
@@ -139,6 +141,25 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
     return report
 
 
+def get_image_widths(ds, target_height):
+    if hasattr(ds, "dataset") and hasattr(ds, "indices"):
+        base_ds = ds.dataset
+        indices = ds.indices
+    else:
+        base_ds = ds
+        indices = range(len(ds))
+
+    widths = []
+    for idx in tqdm(indices, desc="Reading image widths", ncols=120):
+        item = base_ds.samples[idx]
+        path = item[0] if isinstance(item, (tuple, list)) else item
+        with Image.open(path) as img:
+            w, h = img.size
+        scaled_w = max(1, int(round(w * (target_height / h))))
+        widths.append(scaled_w)
+    return widths
+
+
 def main():
     torch.backends.cudnn.benchmark = True
     set_seed(config.SEED)
@@ -160,7 +181,7 @@ def main():
         image_height=config.IMAGE_HEIGHT,
     )
 
-    train_widths = [train_ds[i][0].size(-1) for i in range(len(train_ds))]
+    train_widths = get_image_widths(train_ds, config.IMAGE_HEIGHT) 
     train_sampler = BucketBatchSampler(
         train_widths,
         batch_size=config.BATCH_SIZE,
