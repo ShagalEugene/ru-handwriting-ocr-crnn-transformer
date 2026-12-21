@@ -16,8 +16,6 @@ from crnn.src.loss import CTCLoss
 from crnn.src.model import BaseCRNN
 from crnn.src.eval import evaluate, calc
 from crnn.src import config
-from crnn.src.sampler import BucketBatchSampler
-from PIL import Image
 
 
 def get_state_dict(model):
@@ -160,22 +158,19 @@ def main():
         image_mode=config.IMAGE_MODE,
         val_size=config.VAL_SIZE,
         image_height=config.IMAGE_HEIGHT,
+        image_width=config.IMAGE_WIDTH,
     )
-
-    base_ds = train_ds.dataset if hasattr(train_ds, "dataset") else train_ds
-    indices = getattr(train_ds, "indices", None)
-
-    train_widths = base_ds.get_widths(config.IMAGE_HEIGHT, indices=indices)
-    train_sampler = BucketBatchSampler(train_widths, batch_size=config.BATCH_SIZE, drop_last=True)
 
     use_workers = config.NUM_WORKERS > 0
     train_loader = DataLoader(
         train_ds,
-        batch_sampler=train_sampler,
+        batch_size=config.BATCH_SIZE,
+        shuffle=True,
         collate_fn=collate_fn,
         num_workers=config.NUM_WORKERS,
         pin_memory=True,
         persistent_workers=use_workers,
+        drop_last=True,
     )
     val_loader = DataLoader(
         val_ds,
