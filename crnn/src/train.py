@@ -16,7 +16,7 @@ from crnn.src.loss import CTCLoss
 from crnn.src.model import BaseCRNN
 from crnn.src.eval import evaluate, calc
 from crnn.src import config
-
+from crnn.src import BucketBatchSampler
 
 def get_state_dict(model):
     if isinstance(model, DataParallel):
@@ -140,9 +140,17 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
 
 
 def main():
+    torch.backends.cudnn.benchmark = True
     set_seed(config.SEED)
     config.CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
     coder = LabelCoder(config.ALPHABET, blank_id=config.BLANK_ID)
+
+    train_widths = [train_ds[i][0].size(-1) for i in range(len(train_ds))]
+    train_sampler = BucketBatchSampler(
+        train_widths,
+        batch_size=config.BATCH_SIZE,
+        drop_last=True,
+    )
 
     train_aug = build_train_augmentation(AugmentationConfig(
         enabled=config.AUGMENTATION_ENABLED,
@@ -162,13 +170,11 @@ def main():
     use_workers = config.NUM_WORKERS > 0
     train_loader = DataLoader(
         train_ds,
-        batch_size=config.BATCH_SIZE,
-        shuffle=True,
+        batch_sampler=train_sampler,
         collate_fn=collate_fn,
         num_workers=config.NUM_WORKERS,
         pin_memory=True,
         persistent_workers=use_workers,
-        drop_last=True,
     )
     val_loader = DataLoader(
         val_ds,
