@@ -6,14 +6,7 @@ from torchvision import transforms
 from postproc_and_analysis.augmentations.augmentations import TrainAugmentation
 from shared.dataset import CyrillicHandwritingDataset
 from typing import Optional
-from PIL import Image
-from functools import partial
 from shared.data_load import download_dataset
-
-
-def _resize_to_height(img: Image.Image, image_height: int) -> Image.Image:
-    w = max(1, int(img.width * image_height / img.height))
-    return img.resize((w, image_height), Image.Resampling.BICUBIC)
 
 
 def build_datasets(
