@@ -36,7 +36,6 @@ def build_datasets(
     train_df = train_full_df.drop(val_df.index).reset_index(drop=True)
 
     post_transform = transforms.Compose([
-        transforms.Resize((image_height, image_width), interpolation=transforms.InterpolationMode.BICUBIC),
         transforms.ToTensor(),
         transforms.Normalize(mean=(0.5,), std=(0.5,)),
     ])
