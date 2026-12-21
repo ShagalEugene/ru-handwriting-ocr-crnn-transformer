@@ -43,6 +43,8 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
         for batch_nb, batch in enumerate(pbar_batches):
             optimizer.zero_grad(set_to_none=True)
             input_ = batch["img"].to(config.DEVICE, non_blocking=True)
+            if input_.dtype == torch.uint8:
+                input_ = input_.float().div_(127.5).sub_(1.0)
             texts = batch["label"]
 
             with torch.amp.autocast("cuda", enabled=use_amp):
@@ -119,7 +121,7 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
 
             if scheduler is not None:
                 scheduler.step(current_val_cer)
-            
+
             if current_val_cer < best_cer:
                 best_cer = current_val_cer
                 epochs_no_improve = 0

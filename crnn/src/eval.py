@@ -13,7 +13,11 @@ def evaluate(model, loader, coder, split, logger=None, save_logits=False):
     logits_batches, length_batches = [], []
 
     for batch in loader:
-        logits = model(batch["img"].to(C.DEVICE)).contiguous().cpu()
+        input_ = batch["img"].to(C.DEVICE, non_blocking=True)
+        if input_.dtype == torch.uint8:
+            input_ = input_.float().div_(127.5).sub_(1.0)
+
+        logits = model(input_).contiguous().cpu()
         B, T, H = logits.size()
         pred_sizes = torch.LongTensor([T for _ in range(B)])
         _, pred_idx = logits.max(2)
