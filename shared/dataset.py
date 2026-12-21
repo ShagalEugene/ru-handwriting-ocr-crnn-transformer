@@ -1,15 +1,30 @@
 from pathlib import Path
-from PIL import Image
-from torch.utils.data import Dataset
+from typing import Optional, Union, Callable
 import numpy as np
+import pandas as pd
+import torch
 from PIL import Image
 from torch.utils.data import Dataset
+from torchvision import transforms
+from postproc_and_analysis.augmentations.augmentations import TrainAugmentation
+
+PostTransform = Callable[[Image.Image], torch.Tensor]
 
 
 class CyrillicHandwritingDataset(Dataset):
-    def __init__(self, images_dir, labels, image_mode="L", train_aug=None, post_transform=None, cache_in_ram=True):
+    def __init__(
+        self,
+        images_dir: Path,
+        labels: pd.DataFrame,
+        image_mode: str = "L",
+        train_aug: Optional[TrainAugmentation] = None,
+        post_transform: Optional[Union[transforms.Compose, transforms.ToTensor, PostTransform]] = None,
+        image_size: tuple[int, int] = (256, 64),
+        cache_in_ram: bool = True,
+    ) -> None:
         self.images_dir = Path(images_dir)
         df = labels.copy()
+
         if list(df.columns) != ["filename", "text"]:
             raise ValueError(f"DataFrame должен иметь колонки ['filename', 'text'], получено: {list(df.columns)}")
 
@@ -17,6 +32,7 @@ class CyrillicHandwritingDataset(Dataset):
         self.image_mode = image_mode
         self.train_aug = train_aug
         self.post_transform = post_transform
+        self.image_size = image_size
         self.cache = {} if cache_in_ram else None
 
     def __len__(self) -> int:
@@ -29,7 +45,7 @@ class CyrillicHandwritingDataset(Dataset):
             image = Image.fromarray(self.cache[idx], mode=self.image_mode)
         else:
             with Image.open(self.images_dir / filename) as img:
-                image = img.convert(self.image_mode).resize((256, 64), Image.Resampling.BICUBIC)
+                image = img.convert(self.image_mode).resize(self.image_size, Image.Resampling.BICUBIC)
             if self.cache is not None:
                 self.cache[idx] = np.array(image, dtype=np.uint8)
 
