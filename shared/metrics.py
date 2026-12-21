@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from typing import Iterable, Sequence
-
 import jiwer
 
 
@@ -11,7 +10,7 @@ class TextMetrics:
     n_samples: int
 
     def __repr__(self) -> str:
-        return (f"TextMetrics(CER={self.cer:.4f}, WER={self.wer:.4f}, n={self.n_samples})")
+        return f"TextMetrics(CER={self.cer:.4f}, WER={self.wer:.4f}, n={self.n_samples})"
 
 
 class MetricsCalculator:
@@ -36,8 +35,18 @@ class MetricsCalculator:
         if not references:
             return TextMetrics(cer=0.0, wer=0.0, n_samples=0)
 
-        cer = jiwer.wer(references, predictions, self._CER_TRANSFORM)
-        wer = jiwer.wer(references, predictions, self._WER_TRANSFORM)
+        cer = jiwer.cer(
+            list(references),
+            list(predictions),
+            reference_transform=self._CER_TRANSFORM,
+            hypothesis_transform=self._CER_TRANSFORM,
+        )
+        wer = jiwer.wer(
+            list(references),
+            list(predictions),
+            reference_transform=self._WER_TRANSFORM,
+            hypothesis_transform=self._WER_TRANSFORM,
+        )
         return TextMetrics(cer=cer, wer=wer, n_samples=len(references))
 
     def compute_batch(self, batches: Iterable[tuple[Sequence[str], Sequence[str]]]) -> TextMetrics:
