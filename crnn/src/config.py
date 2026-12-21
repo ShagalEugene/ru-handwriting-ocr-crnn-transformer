@@ -4,14 +4,14 @@ import torch
 SEED = 42
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-ALPHABET = " !\"%'()+,-./0123456789:;=?R[]bcehioprstuxy«»АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяё№-"
+ALPHABET = " !\"%'()+,-./0123456789:;=?R[]bcehioprstuxy«»АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяё№∅"
 BLANK_ID = len(ALPHABET) - 1
 NUM_CLASSES = len(ALPHABET)
 
 CHECKPOINT_DIR = Path("checkpoints/crnn")
 BEST_CHECKPOINT = CHECKPOINT_DIR / "best.pt"
 PREDICTIONS_ROOT = Path("predictions")
-RUN_ID = "crnn_baseline_seed42"
+RUN_ID = "crnn_baseline"
 
 IMAGE_MODE = "L"
 IMAGE_HEIGHT = 64

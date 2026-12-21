@@ -12,7 +12,10 @@ class LabelCoder:
         targets = torch.zeros(len(texts), max_len, dtype=torch.long)
         for i, t in enumerate(texts):
             for j, c in enumerate(t):
-                targets[i, j] = self.char2idx[c]
+                idx = self.char2idx[c]
+                if idx == self.blank_id:
+                    raise ValueError(f"Символ {c!r} совпадает с blank_id={self.blank_id}!")
+                targets[i, j] = idx
         return targets, lengths
 
     def decode(self, preds_flat, pred_sizes, raw=False):
