@@ -1,10 +1,9 @@
 from pathlib import Path
-from typing import Tuple
+from typing import Tuple, Optional
 import pandas as pd
 from torchvision import transforms
 from postproc_and_analysis.augmentations.augmentations import TrainAugmentation
 from shared.dataset import CyrillicHandwritingDataset
-from typing import Optional
 from shared.data_load import download_dataset
 
 
@@ -15,7 +14,7 @@ def build_datasets(
     image_height: int = 64,
     image_width: int = 256,
 ) -> Tuple[CyrillicHandwritingDataset, CyrillicHandwritingDataset, CyrillicHandwritingDataset]:
-    dataset_root = dataset_root = download_dataset()
+    dataset_root = download_dataset()
 
     train_full_df = pd.read_csv(
         dataset_root / "train.tsv",
@@ -34,11 +33,13 @@ def build_datasets(
 
     val_df = train_full_df.sample(frac=val_size, random_state=42)
     train_df = train_full_df.drop(val_df.index).reset_index(drop=True)
+    val_df = val_df.reset_index(drop=True)
 
     post_transform = transforms.Compose([
         transforms.ToTensor(),
         transforms.Normalize(mean=(0.5,), std=(0.5,)),
     ])
+    target_size = (image_width, image_height)
 
     train_ds = CyrillicHandwritingDataset(
         images_dir=dataset_root / "train",
@@ -46,6 +47,7 @@ def build_datasets(
         image_mode=image_mode,
         train_aug=train_augmentation,
         post_transform=post_transform,
+        image_size=target_size,
     )
     val_ds = CyrillicHandwritingDataset(
         images_dir=dataset_root / "train",
@@ -53,6 +55,7 @@ def build_datasets(
         image_mode=image_mode,
         train_aug=None,
         post_transform=post_transform,
+        image_size=target_size,
     )
     test_ds = CyrillicHandwritingDataset(
         images_dir=dataset_root / "test",
@@ -60,6 +63,7 @@ def build_datasets(
         image_mode=image_mode,
         train_aug=None,
         post_transform=post_transform,
+        image_size=target_size,
     )
 
     return train_ds, val_ds, test_ds
