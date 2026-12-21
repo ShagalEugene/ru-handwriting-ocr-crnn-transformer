@@ -60,5 +60,5 @@ class BaseCRNN(nn.Module):
         x = x.squeeze(2)                # [B, C, W]
         x = x.permute(2, 0, 1)          # [W, B, C]
         logits = self.rnn(x)            # [W, B, num_classes]
-        output = nn.functional.log_softmax(logits.float(), dim=2)
+        output = nn.functional.log_softmax(logits, dim=2)
         return output.permute(1, 0, 2).contiguous()  # [B, T, num_classes]
