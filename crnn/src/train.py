@@ -193,9 +193,9 @@ def main():
     )
     loss_fn = CTCLoss(dim=2, blank=config.BLANK_ID)
 
-    if torch.cuda.device_count() > 1:
-        print(f"Используется {torch.cuda.device_count()} GPU")
-        model = DataParallel(model)
+    # if torch.cuda.device_count() > 1:
+    #     print(f"Используется {torch.cuda.device_count()} GPU")
+    #     model = DataParallel(model)
 
     fit(model, optimizer, scheduler, train_loader, coder, loss_fn, val_loader=val_loader, patience=config.PATIENCE, metric_every=config.METRIC_EVERY)
 
