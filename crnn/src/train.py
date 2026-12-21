@@ -1,3 +1,4 @@
+import json
 import time
 import torch
 from tqdm import tqdm
@@ -24,12 +25,21 @@ def get_state_dict(model):
     return model.state_dict()
 
 
+def save_metrics(history, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(history, f, ensure_ascii=False, indent=2)
+
+
 def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, patience=5, metric_every=50):
-    report = []
+    history = []
     best_cer = float("inf")
     epochs_no_improve = 0
     use_amp = config.DEVICE.type == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+
+    config.BEST_CHECKPOINT.parent.mkdir(parents=True, exist_ok=True)
+    metrics_path = config.CHECKPOINT_DIR / "metrics_history.json"
 
     for epoch in range(config.EPOCHS):
         zero_out_losses = 0
@@ -62,6 +72,7 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
 
             if torch.isnan(loss) or torch.isinf(loss):
                 zero_out_losses += 1
+                scaler.update()
                 continue
 
             scaler.scale(loss).backward()
@@ -90,25 +101,31 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
 
         if len(losses) == 0:
             pbar_batches.close()
-            return None
+            return history
 
         current_lr = optimizer.param_groups[0]["lr"]
         mean_loss = sum(losses) / len(losses)
-        char_error = sum(cers) / len(cers) if cers else 1.0
+        train_cer = sum(cers) / len(cers) if cers else None
 
         pbar_batches.set_postfix({
             "loss": f"{mean_loss:.3f}",
-            "cer": f"{char_error:.3f}",
+            "cer": f"{train_cer:.3f}" if train_cer is not None else "N/A",
             "lr": f"{current_lr:.2e}",
         })
         pbar_batches.refresh()
         pbar_batches.close()
 
-        report.append({
-            "mean_loss": mean_loss,
-            "mean_cer": char_error,
+        epoch_record = {
+            "epoch": epoch + 1,
+            "train_loss": round(mean_loss, 6),
+            "train_cer": round(train_cer, 6) if train_cer is not None else None,
+            "val_cer": None,
+            "val_wer": None,
             "lr": current_lr,
-        })
+            "skipped_batches": zero_out_losses,
+        }
+
+        stop_training = False
 
         if val_loader is not None:
             pbar_val = tqdm(val_loader, desc="Validation", leave=False, ncols=120)
@@ -116,8 +133,12 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
             val_metrics = evaluate(eval_model, pbar_val, coder, "val")
             pbar_val.close()
 
-            current_val_cer = val_metrics.cer
-            print(f"Epoch {epoch+1}/{config.EPOCHS} — val_cer: {current_val_cer:.4f}")
+            current_val_cer = float(val_metrics.cer)
+            epoch_record["val_cer"] = round(current_val_cer, 6)
+            if hasattr(val_metrics, "wer"):
+                epoch_record["val_wer"] = round(float(val_metrics.wer), 6)
+
+            print(f"Epoch {epoch+1}/{config.EPOCHS} — train_cer: {train_cer:.4f} | val_cer: {current_val_cer:.4f}")
 
             if scheduler is not None:
                 scheduler.step(current_val_cer)
@@ -126,19 +147,26 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
                 best_cer = current_val_cer
                 epochs_no_improve = 0
                 torch.save(get_state_dict(model), config.BEST_CHECKPOINT)
-                print(f"Новый лучший CER: {best_cer:.4f}. Модель сохранена")
+                print(f"Новый лучший CER: {best_cer:.4f}. Модель сохранена в {config.BEST_CHECKPOINT}")
             else:
                 epochs_no_improve += 1
                 print(f"Нет улучшений. Терпим: {epochs_no_improve}/{patience}")
 
                 if epochs_no_improve >= patience:
                     print(f"Ранняя остановка на эпохе {epoch+1}. Лучший CER {best_cer:.4f}")
-                    return report
+                    stop_training = True
 
-        if epoch % config.CHECKPOINT_EVERY == 0:
-            torch.save(get_state_dict(model), config.CHECKPOINT_DIR / f"checkpoint_epoch_{epoch}.pt")
+        history.append(epoch_record)
+        save_metrics(history, metrics_path)
 
-    return report
+        if (epoch + 1) % config.CHECKPOINT_EVERY == 0:
+            ckpt_path = config.CHECKPOINT_DIR / f"checkpoint_epoch_{epoch+1}.pt"
+            torch.save(get_state_dict(model), ckpt_path)
+
+        if stop_training:
+            return history
+
+    return history
 
 
 def main():
@@ -195,11 +223,17 @@ def main():
     )
     loss_fn = CTCLoss(dim=2, blank=config.BLANK_ID)
 
-    # if torch.cuda.device_count() > 1:
-    #     print(f"Используется {torch.cuda.device_count()} GPU")
-    #     model = DataParallel(model)
-
-    fit(model, optimizer, scheduler, train_loader, coder, loss_fn, val_loader=val_loader, patience=config.PATIENCE, metric_every=config.METRIC_EVERY)
+    fit(
+        model,
+        optimizer,
+        scheduler,
+        train_loader,
+        coder,
+        loss_fn,
+        val_loader=val_loader,
+        patience=config.PATIENCE,
+        metric_every=config.METRIC_EVERY,
+    )
 
 
 if __name__ == "__main__":
