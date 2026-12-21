@@ -21,6 +21,7 @@ def build_datasets(
     image_mode: str = "L",
     val_size: float = 0.2,
     image_height: int = 64,
+    image_width: int = 256,
 ) -> Tuple[CyrillicHandwritingDataset, CyrillicHandwritingDataset, CyrillicHandwritingDataset]:
     dataset_root = dataset_root = download_dataset()
 
@@ -47,8 +48,9 @@ def build_datasets(
     val_df = val_df.reset_index(drop=True)
 
     post_transform = transforms.Compose([
-        transforms.Lambda(partial(_resize_to_height, image_height=image_height)),
+        transforms.Resize((image_height, image_width), interpolation=transforms.InterpolationMode.BICUBIC),
         transforms.ToTensor(),
+        transforms.Normalize(mean=(0.5,), std=(0.5,)),
     ])
 
     train_ds = CyrillicHandwritingDataset(
