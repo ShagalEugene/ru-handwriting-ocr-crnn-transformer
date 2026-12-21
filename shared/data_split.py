@@ -1,7 +1,6 @@
 from pathlib import Path
 from typing import Tuple
 import pandas as pd
-from sklearn.model_selection import train_test_split
 from torchvision import transforms
 from postproc_and_analysis.augmentations.augmentations import TrainAugmentation
 from shared.dataset import CyrillicHandwritingDataset
