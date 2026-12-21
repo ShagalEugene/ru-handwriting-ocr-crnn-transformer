@@ -3,7 +3,7 @@ import torch
 from tqdm import tqdm
 from torch.nn import DataParallel
 from torch.nn.utils import clip_grad_norm_
-from torch.optim.lr_scheduler import CosineAnnealingLR
+from torch.optim.lr_scheduler import ReduceLROnPlateau
 from torch.utils.data import DataLoader
 
 from postproc_and_analysis.augmentations.augmentations import AugmentationConfig, build_train_augmentation
@@ -91,7 +91,7 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
             return None
 
         if scheduler is not None:
-            scheduler.step()
+            scheduler.step(current_val_cer)
 
         current_lr = optimizer.param_groups[0]["lr"]
         mean_loss = sum(losses) / len(losses)
@@ -182,10 +182,12 @@ def main():
 
     model = BaseCRNN(nHidden=config.N_HIDDEN, num_classes=config.NUM_CLASSES).to(config.DEVICE)
     optimizer = torch.optim.Adam(model.parameters(), lr=config.LEARNING_RATE)
-    scheduler = CosineAnnealingLR(
+    scheduler = ReduceLROnPlateau(
         optimizer,
-        T_max=config.EPOCHS,
-        eta_min=config.MIN_LEARNING_RATE,
+        mode="min",
+        factor=0.5,
+        patience=3,
+        min_lr=config.MIN_LEARNING_RATE,
     )
     loss_fn = CTCLoss(dim=2, blank=config.BLANK_ID)
 
