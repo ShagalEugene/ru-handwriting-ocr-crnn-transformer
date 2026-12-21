@@ -6,6 +6,8 @@ from PIL import Image
 from torch.utils.data import Dataset
 from torchvision import transforms
 from postproc_and_analysis.augmentations.augmentations import TrainAugmentation
+from tqdm import tqdm
+
 
 PostTransform = Callable[[Image.Image], torch.Tensor]
 
@@ -48,3 +50,13 @@ class CyrillicHandwritingDataset(Dataset):
             image = self.post_transform(image)
 
         return image, text, idx
+
+    def get_widths(self, target_height: int, indices=None) -> list[int]:
+        indices = range(len(self.samples)) if indices is None else indices
+        widths = []
+        for idx in tqdm(indices, desc="Reading image widths", ncols=120):
+            filename, _ = self.samples[idx]
+            with Image.open(self.images_dir / filename) as img:
+                w, h = img.size
+            widths.append(max(1, round(w * target_height / h)))
+        return widths

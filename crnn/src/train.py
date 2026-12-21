@@ -141,25 +141,6 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
     return report
 
 
-def get_image_widths(ds, target_height):
-    if hasattr(ds, "dataset") and hasattr(ds, "indices"):
-        base_ds = ds.dataset
-        indices = ds.indices
-    else:
-        base_ds = ds
-        indices = range(len(ds))
-
-    widths = []
-    for idx in tqdm(indices, desc="Reading image widths", ncols=120):
-        item = base_ds.samples[idx]
-        path = item[0] if isinstance(item, (tuple, list)) else item
-        with Image.open(path) as img:
-            w, h = img.size
-        scaled_w = max(1, int(round(w * (target_height / h))))
-        widths.append(scaled_w)
-    return widths
-
-
 def main():
     torch.backends.cudnn.benchmark = True
     set_seed(config.SEED)
@@ -181,12 +162,11 @@ def main():
         image_height=config.IMAGE_HEIGHT,
     )
 
-    train_widths = get_image_widths(train_ds, config.IMAGE_HEIGHT) 
-    train_sampler = BucketBatchSampler(
-        train_widths,
-        batch_size=config.BATCH_SIZE,
-        drop_last=True,
-    )
+    base_ds = train_ds.dataset if hasattr(train_ds, "dataset") else train_ds
+    indices = getattr(train_ds, "indices", None)
+
+    train_widths = base_ds.get_widths(config.IMAGE_HEIGHT, indices=indices)
+    train_sampler = BucketBatchSampler(train_widths, batch_size=config.BATCH_SIZE, drop_last=True)
 
     use_workers = config.NUM_WORKERS > 0
     train_loader = DataLoader(
