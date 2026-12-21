@@ -142,7 +142,7 @@ def fit(model, optimizer, scheduler, loader, coder, loss_fn, val_loader=None, pa
 def main():
     set_seed(config.SEED)
     config.CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
-    coder = LabelCoder(config.ALPHABET)
+    coder = LabelCoder(config.ALPHABET, blank_id=config.BLANK_ID)
 
     train_aug = build_train_augmentation(AugmentationConfig(
         enabled=config.AUGMENTATION_ENABLED,
