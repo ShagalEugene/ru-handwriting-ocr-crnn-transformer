@@ -27,7 +27,7 @@ class BaseCRNN(nn.Module):
         self.conv4 = Conv2d(128, 256, kernel_size=3, stride=1, padding=1)
         self.conv5 = Conv2d(256, 256, kernel_size=3, stride=1, padding=1)
         self.conv6 = Conv2d(256, 512, kernel_size=3, stride=1, padding=1)
-        self.conv7 = Conv2d(512, 512, kernel_size=3, stride=1, padding=1)
+        self.conv7 = Conv2d(512, 512, kernel_size=7, stride=1, padding=1)
 
         self.pool1 = MaxPool2d(kernel_size=2, stride=2)
         self.pool2 = MaxPool2d(kernel_size=2, stride=(2, 1))
