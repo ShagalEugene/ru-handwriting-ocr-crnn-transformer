@@ -31,7 +31,7 @@ def build_datasets(
         keep_default_na=False,
     )
 
-    val_df = train_full_df.sample(frac=val_size, random_state=42)
+    val_df = train_full_df.sample(frac=val_size)
     train_df = train_full_df.drop(val_df.index).reset_index(drop=True)
     val_df = val_df.reset_index(drop=True)
 
