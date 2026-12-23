@@ -8,10 +8,10 @@ ALPHABET = " !\"%'()+,-./0123456789:;=?R[]bcehioprstuxy«»АБВГДЕЖЗИЙ�
 BLANK_ID = len(ALPHABET) - 1
 NUM_CLASSES = len(ALPHABET)
 
-CHECKPOINT_DIR = Path("checkpoints/crnn")
+RUN_ID = "crnn_baseline"
+CHECKPOINT_DIR = Path(f"checkpoints/{RUN_ID}")
 BEST_CHECKPOINT = CHECKPOINT_DIR / "best.pt"
 PREDICTIONS_ROOT = Path("predictions")
-RUN_ID = "crnn_baseline"
 
 IMAGE_MODE = "L"
 IMAGE_HEIGHT = 64
@@ -30,7 +30,7 @@ CHECKPOINT_EVERY = 4
 METRIC_EVERY = 200
 PATIENCE = 15
 
-AUGMENTATION_ENABLED = False
+AUGMENTATION_ENABLED = True
 SLANT_PROBABILITY = 0.35
 MAX_SLANT_DEGREES = 8.0
 ELASTIC_PROBABILITY = 0.35
