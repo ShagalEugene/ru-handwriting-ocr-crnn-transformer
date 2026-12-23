@@ -189,6 +189,7 @@ def main():
         val_size=config.VAL_SIZE,
         image_height=config.IMAGE_HEIGHT,
         image_width=config.IMAGE_WIDTH,
+        include_test=False,
     )
 
     use_workers = config.NUM_WORKERS > 0
